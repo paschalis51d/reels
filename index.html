@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#16191c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reels">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Reels</title>
+<meta name="description" content="A private home for five weekly story reels: AI research, the Hacker News top 20, crypto, UK, Greece and Europe, and a company update. Tap a ring to watch the newest reel full-screen, swipe sideways to step through past weeks, and finish one reel to roll into the next. Works like an Instagram stories tray with a weekly archive.">
+<style>
+/* VOICE: the same sharp, dry control-room voice as the reels themselves
+   IDEA: a stories tray: rings for each weekly series, a player that swipes through weeks
+   PICTURE: big rings with series monograms, unseen ones circled in alarm red
+   COLOUR+TYPE: night background, steel, alarm red accent; Inter Tight headings + Inter body
+   LAYOUT: one column on phones; rings, this week's cards, then a sideways strip of past weeks per series */
+:root{--st:#d5dbe0;--bk:#16191c;--bk2:#20252a;--rd:#e8251a;--mu:#9aa3ab}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bk);color:#fff}
+body{font:16px/1.5 Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Inter Tight',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:600;margin:0;letter-spacing:-.01em;text-wrap:balance;line-height:1.05}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:2px solid #ff7a6e;outline-offset:3px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:640px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) max(5vw,18px) calc(56px + env(safe-area-inset-bottom))}
+.top h1{font-size:clamp(32px,9vw,46px)}
+.top p{margin:8px 0 0;color:var(--mu);font-size:15px}
+.tray{display:flex;gap:9px;overflow-x:auto;scroll-snap-type:x mandatory;margin:22px -4px 0;padding:4px 4px 10px}
+.ring{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:7px;width:62px}
+.ring .o{width:60px;height:60px;border-radius:50%;padding:3px;background:#ffffff2a}
+.ring.new .o{background:var(--rd)}
+.ring .i{width:100%;height:100%;border-radius:50%;background:var(--bk);border:2px solid var(--bk);display:grid;place-items:center}
+.ring .m{width:100%;height:100%;border-radius:50%;background:var(--bk2);display:grid;place-items:center;font:700 19px 'Inter Tight',sans-serif}
+.ring small{font-size:11.5px;color:var(--mu);text-align:center;line-height:1.2}
+.ring.off{opacity:.45}
+</style>
+<main class="wrap">
+<header class="top"><h1>Reels</h1><p>A new reel lands each weekday morning. Tap a ring for the newest one. In the player, swipe sideways for other weeks, or down to close.</p></header>
+<nav class="tray" id="tray" aria-label="Series"></nav>
+
+<style>
+.sec{margin-top:26px}
+.sec h2{font-size:22px;margin-bottom:12px}
+.card{display:grid;grid-template-columns:52px minmax(0,1fr);gap:14px;align-items:center;width:100%;text-align:left;background:var(--bk2);border-radius:14px;padding:14px;margin-bottom:10px}
+.card .m{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font:700 18px 'Inter Tight',sans-serif;background:#ffffff14}
+.card.new .m{background:var(--rd)}
+.card .k{font:600 13px Inter,sans-serif;color:#ff7a6e}
+.card h3{font-size:17.5px;margin:3px 0 2px}
+.card .d{font-size:13.5px;color:var(--mu)}
+.card.empty{opacity:.55;cursor:default}
+</style>
+<section class="sec"><h2>This week</h2><div id="latest"></div></section>
+
+<style>
+.ser{margin-top:22px}
+.ser h3{font-size:16px;margin-bottom:9px;color:var(--st)}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.wk{flex:none;scroll-snap-align:start;width:132px;min-height:96px;border-radius:12px;background:var(--bk2);padding:11px 12px;text-align:left;display:flex;flex-direction:column;justify-content:space-between}
+.wk b{font:600 15px 'Inter Tight',sans-serif;white-space:nowrap}
+.wk span{font-size:12.5px;color:var(--mu);line-height:1.3}
+.wk.seen{opacity:.6}
+.none{font-size:14px;color:var(--mu)}
+</style>
+<section class="sec"><h2>Past weeks</h2><div id="archive"></div></section>
+
+<style>
+.setup{background:var(--bk2);border-radius:14px;padding:16px;margin-top:22px}
+.setup h2{font-size:20px;margin-bottom:6px}
+.setup p,.setup li{font-size:14.5px;color:#d7dce0}
+.setup ol{padding-left:20px;margin:8px 0}
+.setup input{width:100%;font:16px Inter,sans-serif;padding:12px;border-radius:10px;border:1px solid #ffffff30;background:#0d0f11;color:#fff;margin:8px 0}
+.btn{display:inline-block;background:var(--rd);color:#fff;border-radius:10px;padding:11px 16px;font-weight:600;min-height:44px}
+.btn.ghost{background:#ffffff14}
+.err{color:#ff7a6e;font-size:14px;min-height:1.2em}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px}
+.status{font-size:13px;color:var(--mu);margin-top:8px}
+</style>
+<section class="setup" id="setup" hidden>
+<h2>Connect your reels</h2>
+<p>Paste the read-only GitHub key for <b>reels-data</b>. It stays on this phone only.</p>
+<input id="tok" type="password" autocomplete="off" placeholder="github_pat_…">
+<div class="err" id="err"></div>
+<button class="btn" id="save">Connect</button>
+</section>
+<div class="tools" id="tools" hidden>
+<button class="btn" id="notify">Turn on notifications</button>
+<button class="btn ghost" id="refresh">Check for new reels</button>
+<button class="btn ghost" id="forget">Disconnect this phone</button>
+</div>
+<p class="status" id="status"></p>
+</main>
+
+<style>
+.pl{position:fixed;inset:0;z-index:20;background:#000;display:none}
+.pl.on{display:block}
+.pl iframe{position:absolute;top:env(safe-area-inset-top);left:0;width:100%;height:calc(100% - 50px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:0;background:var(--bk)}
+.bar{position:absolute;left:0;right:0;bottom:0;height:calc(50px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)!important;display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;gap:4px;padding:0 6px;background:#0d0f11}
+.bar .t{text-align:center;font-size:13.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t small{display:block;color:var(--mu);font-size:12px}
+.bar button{height:44px;font-size:20px;border-radius:10px}
+.bar button:disabled{opacity:.25}
+.toast{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);background:#000c;padding:7px 14px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+<div class="pl" id="pl" role="dialog" aria-modal="true" aria-label="Reel player">
+<iframe id="fr" title="Reel"></iframe>
+<div class="toast" id="toast"></div>
+<div class="bar"><button id="older" aria-label="Older week">‹</button><div class="t" id="pt"></div><button id="newer" aria-label="Newer week">›</button><button id="close" aria-label="Close">✕</button></div>
+</div>
+
+<script>
+{
+const SERIES=[
+ {id:'ai',m:'AI',name:'AI research',day:'Mon',c:'#e8251a'},
+ {id:'hn',m:'HN',name:'HN top 20',day:'Tue',c:'#e0621a'},
+ {id:'crypto',m:'₿',name:'Crypto',day:'Wed',c:'#c46a00'},
+ {id:'europe',m:'EU',name:'UK, Greece & Europe',day:'Thu',c:'#2f57d1'},
+ {id:'51d',m:'51',name:'Fifty One Degrees',day:'Fri',c:'#7C3AED'}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+let seen={};try{seen=JSON.parse(localStorage.getItem('reels-seen')||'{}')}catch(e){}
+const markSeen=e=>{seen[e.file]=1;try{localStorage.setItem('reels-seen',JSON.stringify(seen))}catch(x){}};
+let M=[];const by={};
+const tray=document.getElementById('tray'),latest=document.getElementById('latest'),archive=document.getElementById('archive');
+const pl=document.getElementById('pl'),fr=document.getElementById('fr'),pt=document.getElementById('pt'),toast=document.getElementById('toast');
+let curS=null,curI=0;
+
+function render(){
+ SERIES.forEach(s=>by[s.id]=M.filter(e=>e.series===s.id).sort((a,b)=>b.date.localeCompare(a.date)));
+ tray.innerHTML=SERIES.map(s=>{const e=by[s.id][0];return `<button class="ring ${!e?'off':seen[e.file]?'':'new'}" data-s="${s.id}" ${e?'':'disabled'}><span class="o" style="${e&&!seen[e.file]?`background:${s.c}`:''}"><span class="i"><span class="m" style="color:${s.c}">${s.m}</span></span></span><small>${esc(s.name)}<br>${s.day}</small></button>`}).join('');
+ latest.innerHTML=SERIES.map(s=>{const e=by[s.id][0];return e?`<button class="card ${seen[e.file]?'':'new'}" data-s="${s.id}" data-i="0"><span class="m" style="background:${seen[e.file]?'#ffffff14':s.c}">${s.m}</span><span><span class="k">${s.day} · ${esc(s.name)}</span><h3>${esc(e.title)}</h3><span class="d">${esc(e.range)}${seen[e.file]?' · watched':''}</span></span></button>`:`<div class="card empty"><span class="m">${s.m}</span><span><span class="k">${s.day} · ${esc(s.name)}</span><h3>First reel arrives on ${({Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday'})[s.day]}</h3></span></div>`}).join('');
+ archive.innerHTML=SERIES.map(s=>{const old=by[s.id].slice(1);return `<div class="ser"><h3>${esc(s.name)}</h3>${old.length?`<div class="strip">${old.map((e,j)=>`<button class="wk ${seen[e.file]?'seen':''}" data-s="${s.id}" data-i="${j+1}"><b>${fmt(e.date)}</b><span>${esc(e.title)}</span></button>`).join('')}</div>`:`<p class="none">Earlier weeks will collect here.</p>`}</div>`}).join('');
+}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-s]');if(b&&!b.disabled)open(b.dataset.s,+(b.dataset.i||0))});
+
+function say(t){toast.textContent=t;toast.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove('on'),1400)}
+function open(s,i){const list=by[s];if(!list||!list[i])return;curS=s;curI=i;const e=list[i],S=SERIES.find(x=>x.id===s);
+ fr.src='about:blank';cached(e.file,false).then(h=>{if(curS===s&&by[s][curI]===e)fr.src=URL.createObjectURL(new Blob([h],{type:'text/html'}))}).catch(()=>say('Could not load this reel offline'));pt.innerHTML=`${esc(S.name)}<small>${esc(e.range)}</small>`;
+ document.getElementById('older').disabled=i>=list.length-1;document.getElementById('newer').disabled=i===0;
+ pl.classList.add('on');document.body.style.overflow='hidden';markSeen(e);
+ try{history.replaceState(null,'','#'+s+'-'+e.date)}catch(x){}}
+function close(){pl.classList.remove('on');fr.src='about:blank';document.body.style.overflow='';try{history.replaceState(null,'',location.pathname)}catch(x){}render()}
+function week(d){const n=curI+d;if(!by[curS][n]){say(d>0?'No older weeks yet':'This is the newest week');return}open(curS,n);say(d>0?'Older week':'Newer week')}
+function nextSeries(){const i=SERIES.findIndex(x=>x.id===curS);for(let k=1;k<=SERIES.length;k++){const s=SERIES[(i+k)%SERIES.length].id;if(by[s]&&by[s][0]){open(s,0);say(SERIES.find(x=>x.id===s).name);return}}close()}
+document.getElementById('older').onclick=()=>week(1);
+document.getElementById('newer').onclick=()=>week(-1);
+document.getElementById('close').onclick=close;
+document.addEventListener('keydown',e=>{if(!pl.classList.contains('on'))return;if(e.key==='Escape')close()});
+
+fr.addEventListener('load',()=>{let w,d;try{w=fr.contentWindow;d=fr.contentDocument}catch(x){return}if(!d||!d.getElementById('stage'))return;
+ let sx=0,sy=0,swiped=false;
+ d.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;swiped=false},{passive:true});
+ d.addEventListener('touchend',e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.4){swiped=true;week(dx<0?1:-1)}
+  else if(dy>90&&Math.abs(dy)>Math.abs(dx)*1.4){swiped=true;close()}},{passive:true});
+ w.addEventListener('click',e=>{
+  if(swiped){e.stopPropagation();swiped=false;return}
+  const secs=d.querySelectorAll('#stage section'),last=secs[secs.length-1];
+  if(last&&last.classList.contains('on')&&e.clientX>=w.innerWidth/3){e.stopPropagation();nextSeries()}
+ },true);
+ w.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ try{w.focus()}catch(x){}
+});
+
+const REPO='paschalis51d/reels-data',API='https://api.github.com/repos/'+REPO+'/contents/',VAPID='BHxY3zy9X4rbhR4nX8TuNUD4d_tCkwfvZ2YPLfzjb4J2nLn4Xx58dINrthfe-KzBsI2e9YPoHUDvhBTqiiTPK6Q';
+const $=id=>document.getElementById(id);
+let tok='';try{tok=localStorage.getItem('reels-token')||''}catch(e){}
+const gh=(path,accept='application/vnd.github.raw+json')=>fetch(API+path,{headers:{Authorization:'Bearer '+tok,Accept:accept,'X-GitHub-Api-Version':'2022-11-28'},cache:'no-store'});
+async function cached(path,fresh){const c=await caches.open('reels-content');const key='/content/'+path;
+ if(!fresh){const hit=await c.match(key);if(hit)return hit.text()}
+ try{const r=await gh(path);if(r.status===401||r.status===403||r.status===404)throw new Error('auth '+r.status);if(!r.ok)throw new Error('http '+r.status);const t=await r.text();await c.put(key,new Response(t,{headers:{'Content-Type':'text/plain'}}));return t}
+ catch(e){const hit=await c.match(key);if(hit)return hit.text();throw e}}
+async function load(fresh=true){$('status').textContent='Checking for new reels…';
+ try{const j=JSON.parse(await cached('manifest.json',fresh));M=Array.isArray(j)?j:[];render();$('setup').hidden=true;$('tools').hidden=false;document.querySelectorAll('.sec').forEach(x=>x.hidden=false);tray.hidden=false;
+  $('status').textContent=navigator.onLine?'Up to date.':'Offline: showing saved reels.';
+  M.forEach(e=>cached(e.file,false).catch(()=>{}));
+  const h=location.hash.slice(1);if(h){const m=h.match(/^(ai|hn|crypto|europe|51d)(?:-(\d{4}-\d{2}-\d{2}))?$/);if(m){const i=m[2]?by[m[1]].findIndex(e=>e.date===m[2]):0;if(i>=0)open(m[1],i)}}
+ }catch(e){if(String(e).includes('auth')){$('setup').hidden=false;$('tools').hidden=true;$('err').textContent=tok?'That key did not work. Check it can read reels-data.':'';$('status').textContent=''}else{$('status').textContent='Could not reach GitHub. Try again when online.'}}}
+$('save').onclick=async()=>{tok=$('tok').value.trim();try{localStorage.setItem('reels-token',tok)}catch(e){}await load(true)};
+$('refresh').onclick=()=>load(true);
+$('forget').onclick=async()=>{try{localStorage.removeItem('reels-token')}catch(e){}await caches.delete('reels-content');tok='';M=[];render();$('setup').hidden=false;$('tools').hidden=true;$('status').textContent='Disconnected.'};
+const b64u=s=>{const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+$('notify').onclick=async()=>{try{
+ if(!('serviceWorker' in navigator)||!('PushManager' in window)){$('status').textContent='This browser can\'t do notifications. On iPhone, open Reels from your home-screen icon first.';return}
+ const p=await Notification.requestPermission();if(p!=='granted'){$('status').textContent='Notifications are off. You can allow them in Settings.';return}
+ const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+ const r=await gh('subscriptions.json','application/vnd.github+json');const meta=await r.json();const list=JSON.parse(decodeURIComponent(escape(atob(meta.content.replace(/\n/g,'')))));
+ const js=sub.toJSON();if(!list.some(x=>x.endpoint===js.endpoint)){list.push({...js,added:new Date().toISOString().slice(0,10),device:navigator.userAgent.slice(0,80)});
+  const body={message:'Add phone for reel notifications',content:btoa(unescape(encodeURIComponent(JSON.stringify(list,null,1)))),sha:meta.sha};
+  const w=await fetch(API+'subscriptions.json',{method:'PUT',headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json'},body:JSON.stringify(body)});if(!w.ok)throw new Error('save '+w.status)}
+ $('status').textContent='Notifications on. You\'ll get a ping when a new reel lands.';$('notify').textContent='Notifications on';
+}catch(e){$('status').textContent='Could not turn on notifications ('+e.message+'). The key needs read and write access to reels-data.'}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('hashchange',()=>{if(!pl.classList.contains('on'))load(false)});
+if(tok)load(true);else{$('setup').hidden=false;document.querySelectorAll('.sec').forEach(x=>x.hidden=true);tray.hidden=true}
+}
+</script>
+</body>
+</html>
